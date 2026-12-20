@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """生成期末项目答辩 PPT（12 页，16:9）。"""
 import os
+import sys
 from pptx import Presentation
 from pptx.util import Inches, Pt, Emu
 from pptx.dml.color import RGBColor
@@ -104,7 +105,7 @@ tb(s, 1.1, 3.3, 11, 0.8, "＋ 伴生模块 P1 桌面小组件", size=32, color=P
 tb(s, 1.1, 4.45, 11, 0.6, "艾宾浩斯遗忘曲线复习 · 词库管理 · 测试模式 · 预览单词", size=18, color=GRAY)
 rect(s, 1.1, 5.25, 2.2, 0.05, PRIMARY)
 tb(s, 1.1, 5.5, 11, 1.0,
-   "汇报人：XXX（物联网241班）    学号：XXXXXXXXXX\nKotlin · Room · ViewModel · 协程 · WorkManager · AppWidget\n仓库：https://github.com/zhouhuiya11/word-review-app",
+   "汇报人：" + (sys.argv[1] if len(sys.argv) > 1 else "XXX") + "（物联网241班）    学号：" + (sys.argv[2] if len(sys.argv) > 2 else "XXXXXXXXXX") + "\nKotlin · Room · ViewModel · 协程 · WorkManager · AppWidget\n仓库：https://github.com/zhouhuiya11/word-review-app",
    size=15, color=GRAY, spacing=1.35)
 
 # 2 背景与目标

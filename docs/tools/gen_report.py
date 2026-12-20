@@ -146,6 +146,9 @@ def build_report():
     b = Builder(os.path.join(BASE, "单词记忆App开发文档.docx"))
     b.title("《单词记忆》Android 期末项目开发文档",
             "题目 B4 单词记忆 App ＋ 伴生模块 P1 桌面小组件 ｜ Kotlin + Room + WorkManager + AppWidget")
+    import sys
+    if len(sys.argv) > 2:
+        b.p("姓　名：" + sys.argv[1] + "　　学　号：" + sys.argv[2] + "　　班　级：物联网241班")
     b.p("项目仓库：https://github.com/zhouhuiya11/word-review-app　　开发工具：Android Studio　　"
         "语言：Kotlin　　最低运行版本：Android 7.0（API 24），targetSdk 37")
 
