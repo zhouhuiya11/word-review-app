@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">单词记忆</string>
+    <string name="widget_description">桌面小组件：展示今日待复习单词数与已掌握进度，一键进入复习</string>
+    <string name="widget_label">复习小组件</string>
+</resources>
