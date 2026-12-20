@@ -14,3 +14,6 @@ local.properties
 /docs/tmp_frames/
 /docs/demo_raw.mp4
 /docs/wm.txt
+
+/docs/tools/_wm.txt
+/docs/tools/_fc.txt
