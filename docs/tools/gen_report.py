@@ -142,10 +142,16 @@ class Builder:
         print("saved", self.out)
 
 
-def build_report():
-    b = Builder(os.path.join(BASE, "单词记忆App开发文档.docx"))
-    b.title("《单词记忆》Android 期末项目开发文档",
-            "题目 B4 单词记忆 App ＋ 伴生模块 P1 桌面小组件 ｜ Kotlin + Room + WorkManager + AppWidget")
+def build_report(variant="enhanced"):
+    enh = variant == "enhanced"
+    out_name = "单词记忆App开发文档-增强版.docx" if enh else "单词记忆App开发文档-基础版.docx"
+    b = Builder(os.path.join(BASE, out_name))
+    if enh:
+        b.title("《单词记忆》Android 期末项目开发文档（增强版）",
+                "题目 B4 单词记忆 App ＋ 伴生模块 P1 桌面小组件 ｜ Kotlin + Room + WorkManager + AppWidget")
+    else:
+        b.title("《单词记忆》Android 期末项目开发文档（基础版）",
+                "题目 B4 单词记忆 App（基础版，仅主 App，不含伴生模块） ｜ Kotlin + Room + WorkManager")
     import sys
     if len(sys.argv) > 2:
         b.p("姓　名：" + sys.argv[1] + "　　学　号：" + sys.argv[2] + "　　班　级：物联网241班")
@@ -154,10 +160,17 @@ def build_report():
 
     # 一、项目概述
     b.h1("一、项目概述")
-    b.p("本项目包含一个主 App（《Android 开发技术》，2 学分）与一个伴生模块（《实战》，1 学分）。"
-        "主 App 为「单词记忆」：基于艾宾浩斯遗忘曲线安排每个单词的复习时间，提供词库管理、复习队列、"
-        "测试模式与单词预览（朗读发音 + 在线英文释义）；伴生模块为桌面小组件（AppWidget），"
-        "在系统主屏展示今日待复习词数与已掌握进度，并提供「开始复习」「词库」两个一键入口。")
+    if enh:
+        b.p("本工程为「单词记忆」增强版，包含一个主 App（《Android 移动终端应用开发技术》，2 学分）与一个伴生模块（《实战》，1 学分），"
+            "即：增强版 = 基础版 + 伴生模块。主 App 基于艾宾浩斯遗忘曲线安排每个单词的复习时间，提供词库管理、复习队列、"
+            "测试模式与单词预览（朗读发音 + 在线英文释义）；伴生模块为桌面小组件（AppWidget），"
+            "在系统主屏展示今日待复习词数与已掌握进度，并提供「开始复习」「词库」两个一键入口。"
+            "基础版与本增强版的完整差异见第七章「版本说明」。")
+    else:
+        b.p("本工程为「单词记忆」基础版，只包含主 App（《Android 移动终端应用开发技术》，2 学分），不含伴生模块。"
+            "App 基于艾宾浩斯遗忘曲线安排每个单词的复习时间，提供词库管理、复习队列、"
+            "测试模式与单词预览（朗读发音 + 在线英文释义），以及基于 WorkManager 的每日复习提醒。"
+            "增强版 = 基础版 + 伴生模块 P1 桌面小组件，基础版与增强版的差异见第七章「版本说明」。")
     b.h2("1. 开发环境")
     b.table(["项目", "版本 / 说明"], [
         ["开发工具", "Android Studio（AGP 9.4.0，Gradle 9.6.0，内置 Kotlin 2.2.10）"],
@@ -170,7 +183,7 @@ def build_report():
     # 二、需求分析
     b.h1("二、需求分析")
     b.h2("1. 功能需求")
-    b.table(["模块", "功能点", "说明"], [
+    req_rows = [
         ["首页仪表盘", "统计 / 预览 / 提醒", "待复习、已掌握、词库总数、今日已复习；预览最多 3 个到期单词；每日提醒开关与测试提醒"],
         ["词库管理", "列表 / 搜索 / 筛选 / 导入", "RecyclerView 列表；按全部/待复习/已掌握筛选；关键词搜索；导入内置词库或粘贴文本导入"],
         ["单词详情（预览单词）", "预览 / 朗读 / 在线释义", "显示音标、释义、例句、复习阶段与下次复习时间；TTS 朗读；调用在线词典获取英文释义；编辑、删除"],
@@ -179,7 +192,11 @@ def build_report():
         ["测试模式", "四选一选择题", "随机抽词生成题目，答错立即重置为第 0 阶段并进入复习队列，结束显示答对数"],
         ["每日提醒", "WorkManager 后台任务", "每天 20:00 检查到期数量并发送通知，未授权通知权限时静默降级"],
         ["伴生模块 P1", "桌面小组件", "桌面展示待复习词数、已掌握进度，一键跳转复习页 / 词库页"],
-    ], widths=[3.0, 3.4, 9.6])
+    ]
+    if enh:
+        b.table(["模块", "功能点", "说明"], req_rows, widths=[3.0, 3.4, 9.6])
+    else:
+        b.table(["模块", "功能点", "说明"], [r for r in req_rows if r[0] != "伴生模块 P1"], widths=[3.0, 3.4, 9.6])
 
     b.h2("2. 最低复杂度标准对照")
     b.table(["要求", "本项目实现"], [
@@ -194,39 +211,57 @@ def build_report():
 
     # 三、功能结构
     b.h1("三、功能结构")
-    b.code(
-"""单词记忆 App（com.example.myapplication20）
+    tree = """单词记忆 App（com.example.myapplication20）
 ├── 首页 MainActivity ─────────── 统计卡片 · 开始复习 · 词库管理 · 测试模式 · 新增单词 · 每日提醒 · 待复习预览
 ├── 词库 WordListActivity ─────── 搜索框 · 全部/待复习/已掌握筛选 · 导入词库 · 新增 · 列表 → 单词详情
 ├── 详情 WordDetailActivity ───── 音标/释义/例句 · 朗读发音(TTS) · 在线预览(网络) · 编辑 · 删除
 ├── 编辑 WordEditActivity ─────── 新增 / 编辑表单（单词、释义必填校验，重名校验）
 ├── 复习 ReviewActivity ───────── 到期队列卡片 · 显示释义 · 忘记了/模糊/认识 → 更新阶段与下次复习时间
-├── 测试 QuizActivity ─────────── 四选一答题 · 对错反馈 · 结果页（答对数）
+├── 测试 QuizActivity ─────────── 四选一答题 · 对错反馈 · 结果页（答对数）"""
+    if enh:
+        tree += """
 └── 伴生模块 P1  WordWidgetProvider ─ 桌面小组件：待复习 N 词 · 已掌握 M/T · 开始复习 · 词库
-        └── 数据层：WordRepository ←→ Room(AppDatabase / WordDao) ； SettingsPrefs(SharedPreferences)""")
+        └── 数据层：WordRepository ←→ Room(AppDatabase / WordDao) ； SettingsPrefs(SharedPreferences)"""
+    else:
+        tree += """
+└── 数据层：WordRepository ←→ Room(AppDatabase / WordDao) ； SettingsPrefs(SharedPreferences)"""
+    b.code(tree)
 
     # 四、系统设计
     b.h1("四、系统设计")
     b.h2("1. 分层架构")
     b.p("工程采用单模块 :app，按职责分包，UI 层只依赖 ViewModel，ViewModel 只依赖仓库与业务算法，便于单元测试与维护：")
-    b.table(["层次", "包 / 类", "职责"], [
+    arch_rows = [
         ["表现层 UI", "ui/：BaseActivity、6 个 Activity、5 个 ViewModel、WordAdapter", "页面渲染、用户交互、状态收集；BaseActivity 统一处理 Edge-to-Edge 状态栏内边距"],
         ["业务逻辑 domain", "SpacedRepetition、QuizGenerator", "艾宾浩斯间隔计算、选择题生成，纯 Kotlin 无 Android 依赖，可跑 JVM 单元测试"],
         ["数据层 data", "Word、WordDao、AppDatabase、WordRepository、BuiltinWords、WordImporter、SettingsPrefs", "Room 实体/DAO/数据库、仓库封装、内置词库与导入解析、提醒设置"],
         ["网络 net", "DictionaryApi", "HttpURLConnection 请求在线词典并解析 JSON"],
         ["后台 reminder", "Notifications、ReminderWorker、ReminderScheduler", "通知渠道、每日 20:00 周期任务、测试提醒"],
-        ["伴生模块 widget", "WordWidgetProvider", "AppWidgetProvider + RemoteViews，读取 Room 数据刷新桌面组件"],
-    ], widths=[2.8, 5.4, 7.8])
+    ]
+    if enh:
+        arch_rows.append(["伴生模块 widget", "WordWidgetProvider", "AppWidgetProvider + RemoteViews，读取 Room 数据刷新桌面组件"])
+    b.table(["层次", "包 / 类", "职责"], arch_rows, widths=[2.8, 5.4, 7.8])
 
     b.h2("2. 页面与导航关系")
-    b.table(["页面", "入口", "去向"], [
-        ["MainActivity 首页", "启动页 / 桌面小组件", "复习、词库列表、测试模式、新增单词、单词详情（点击预览项）"],
-        ["WordListActivity 词库", "首页「词库管理」/ 小组件「词库」", "单词详情、新增单词、导入词库对话框"],
-        ["WordDetailActivity 详情", "词库列表 / 首页预览", "编辑、删除（确认后返回）、TTS 朗读、在线释义"],
-        ["WordEditActivity 编辑", "首页 / 词库 / 详情「编辑」", "保存成功返回，失败停留并提示"],
-        ["ReviewActivity 复习", "首页「开始复习」/ 小组件「开始复习」/ 通知点击", "评分后自动切换下一张卡片，完成显示完成态"],
-        ["QuizActivity 测试", "首页「测试模式」", "答题 → 下一题 → 结果页 → 再测一次 / 返回首页"],
-    ], widths=[3.4, 5.2, 7.4])
+    if enh:
+        nav_rows = [
+            ["MainActivity 首页", "启动页 / 桌面小组件", "复习、词库列表、测试模式、新增单词、单词详情（点击预览项）"],
+            ["WordListActivity 词库", "首页「词库管理」/ 小组件「词库」", "单词详情、新增单词、导入词库对话框"],
+            ["WordDetailActivity 详情", "词库列表 / 首页预览", "编辑、删除（确认后返回）、TTS 朗读、在线释义"],
+            ["WordEditActivity 编辑", "首页 / 词库 / 详情「编辑」", "保存成功返回，失败停留并提示"],
+            ["ReviewActivity 复习", "首页「开始复习」/ 小组件「开始复习」/ 通知点击", "评分后自动切换下一张卡片，完成显示完成态"],
+            ["QuizActivity 测试", "首页「测试模式」", "答题 → 下一题 → 结果页 → 再测一次 / 返回首页"],
+        ]
+    else:
+        nav_rows = [
+            ["MainActivity 首页", "启动页", "复习、词库列表、测试模式、新增单词、单词详情（点击预览项）"],
+            ["WordListActivity 词库", "首页「词库管理」", "单词详情、新增单词、导入词库对话框"],
+            ["WordDetailActivity 详情", "词库列表 / 首页预览", "编辑、删除（确认后返回）、TTS 朗读、在线释义"],
+            ["WordEditActivity 编辑", "首页 / 词库 / 详情「编辑」", "保存成功返回，失败停留并提示"],
+            ["ReviewActivity 复习", "首页「开始复习」/ 通知点击", "评分后自动切换下一张卡片，完成显示完成态"],
+            ["QuizActivity 测试", "首页「测试模式」", "答题 → 下一题 → 结果页 → 再测一次 / 返回首页"],
+        ]
+    b.table(["页面", "入口", "去向"], nav_rows, widths=[3.4, 5.2, 7.4])
 
     # 五、数据库与接口设计
     b.h1("五、数据库与接口设计")
@@ -252,7 +287,7 @@ def build_report():
         ["observeById(id): Flow<Word?>", "单词详情页实时观察"],
         ["getDue(now, masteredStage)", "SELECT * WHERE stage < 8 AND nextReviewAt <= now ORDER BY nextReviewAt，取到期复习队列"],
         ["findByWord(word)", "唯一性校验（新增/编辑查重）"],
-        ["getAll() / countAll() / countMastered() / countReviewedSince()", "统计与小组件数据来源"],
+        ["getAll() / countAll() / countMastered() / countReviewedSince()", "统计与首页仪表盘数据来源" + ("，也是桌面小组件的数据来源" if enh else "")],
         ["insert / insertIgnore / update / delete", "增删改；导入词库用 IGNORE 冲突策略跳过重复词"],
     ], widths=[6.0, 10.0])
 
@@ -374,39 +409,59 @@ lifecycleScope.launch {
     b.bullet("新增/编辑页必填校验：单词或释义为空提示「单词和释义不能为空」；重名提示「该单词已存在于词库中」，均以红色行内错误 + Toast 双重提示。")
     b.bullet("单词详情使用设备本地 TextToSpeech 朗读；设备没有英文语音包时 Toast 提示「设备暂无英文语音包，无法朗读」。")
 
-    # 七、伴生模块设计
-    b.h1("七、伴生模块设计（P1 桌面小组件）")
-    b.p("伴生模块以 AppWidget + RemoteViews 实现，注册在系统桌面（Launcher），与主 App 位于同一工程、同一仓库：")
-    b.bullet("入口：桌面长按空白处 → 小组件 → 单词记忆 → 复习小组件（3×2），独立运行在桌面；")
-    b.bullet("展示：今日待复习词数 N、已掌握进度 M/T，数据直接读取主 App 的 Room 数据库（同一进程内通过 WordRepository.getAll() 计算）；")
-    b.bullet("一键快捷入口：点击「开始复习」进入主 App 的 ReviewActivity，点击「词库」进入 WordListActivity（PendingIntent）；")
-    b.bullet("刷新时机：onUpdate / onEnabled、主 App onResume、新增/编辑/删除/复习/测试答题后调用 WordWidgetProvider.refresh()；同时配置 updatePeriodMillis 30 分钟定时刷新兜底；")
-    b.bullet("伴生模块独立可演示：可单独在主屏添加、展示和点击跳转，不依赖主 App 界面先打开；增强版 = 基础版主 App + 伴生模块，两者差异见下文。")
-    b.code(
-"""companion object {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    fun refresh(context: Context) {
-        val appContext = context.applicationContext
-        scope.launch {
-            val manager = AppWidgetManager.getInstance(appContext)
-            val ids = manager.getAppWidgetIds(ComponentName(appContext, WordWidgetProvider::class.java))
-            if (ids.isEmpty()) return@launch
-            val all = appContext.wordRepository().getAll()
-            val now = System.currentTimeMillis()
-            val due = all.count { !SpacedRepetition.isMastered(it.stage) && it.nextReviewAt <= now }
-            val mastered = all.count { SpacedRepetition.isMastered(it.stage) }
-            manager.updateAppWidget(ids, buildViews(appContext, due, mastered, all.size))
-        }
-    }
-}""")
-    b.h2("主 App 与伴生模块的差异说明")
-    b.table(["对比项", "主 App（单词记忆）", "伴生模块（桌面小组件）"], [
-        ["运行位置", "独立 App 进程页面（6 个 Activity）", "系统桌面（Launcher 主屏）"],
-        ["核心职责", "词库管理、艾宾浩斯复习、测试、预览单词", "展示待复习/已掌握核心数据 + 一键入口"],
-        ["强制技术点", "Room、ViewModel、协程、WorkManager、网络", "AppWidgetProvider + RemoteViews + PendingIntent"],
-        ["数据来源", "自己维护 Room 数据库", "读取主 App 的 Room 数据库"],
-        ["可独立演示", "是", "是（添加到桌面即可展示、点击跳转）"],
+    # 七、版本说明
+    b.h1("七、版本说明（基础版与增强版）")
+    b.p("本项目按要求分为基础版与增强版两套源码，关系为：增强版 = 基础版 + 伴生模块（P1 桌面小组件）。两套工程的主 App 代码完全相同，"
+        "差异只在于是否包含伴生模块及其注册与刷新调用：")
+    b.table(["对比项", "基础版（主 App，2 学分）", "增强版（基础版 ＋ 伴生模块）"], [
+        ["包含内容", "仅主 App：首页、词库、详情、编辑、复习、测试、每日提醒", "主 App 全部功能 ＋ P1 桌面小组件"],
+        ["工程位置", "仓库 basic/ 目录 → 对应《单词记忆App开发文档-基础版.docx》", "仓库根目录 → 对应《单词记忆App开发文档-增强版.docx》"],
+        ["伴生模块代码", "无 widget 包、无小组件布局与描述资源、Manifest 无 receiver", "widget/WordWidgetProvider.kt、widget_word.xml、word_widget_info.xml、bg_widget*.xml"],
+        ["页面联动", "无", "首页/词库/详情/编辑/复习/测试在数据变化后调用 WordWidgetProvider.refresh()"],
+        ["功能差异", "主屏无小组件", "主屏可添加「复习小组件」：待复习 N 词、已掌握 M/T，一键开始复习 / 词库"],
+        ["代码规模", "Kotlin 文件 24 个（主 App）", "Kotlin 文件 25 个（多 WordWidgetProvider.kt）"],
     ], widths=[2.8, 6.6, 6.6])
+
+    if enh:
+        b.h2("1. 伴生模块设计（P1 桌面小组件）")
+        b.p("伴生模块以 AppWidget + RemoteViews 实现，注册在系统桌面（Launcher），与主 App 位于同一工程、同一仓库：")
+        b.bullet("入口：桌面长按空白处 → 小组件 → 单词记忆 → 复习小组件（3×2），独立运行在桌面；")
+        b.bullet("展示：今日待复习词数 N、已掌握进度 M/T，数据直接读取主 App 的 Room 数据库（同一进程内通过 WordRepository.getAll() 计算）；")
+        b.bullet("一键快捷入口：点击「开始复习」进入主 App 的 ReviewActivity，点击「词库」进入 WordListActivity（PendingIntent）；")
+        b.bullet("刷新时机：onUpdate / onEnabled、主 App onResume、新增/编辑/删除/复习/测试答题后调用 WordWidgetProvider.refresh()；同时配置 updatePeriodMillis 30 分钟定时刷新兜底；")
+        b.bullet("伴生模块独立可演示：可单独在主屏添加、展示和点击跳转，不依赖主 App 界面先打开；增强版 = 基础版主 App + 伴生模块，两者差异见下文。")
+        b.code(
+    """companion object {
+        private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        fun refresh(context: Context) {
+            val appContext = context.applicationContext
+            scope.launch {
+                val manager = AppWidgetManager.getInstance(appContext)
+                val ids = manager.getAppWidgetIds(ComponentName(appContext, WordWidgetProvider::class.java))
+                if (ids.isEmpty()) return@launch
+                val all = appContext.wordRepository().getAll()
+                val now = System.currentTimeMillis()
+                val due = all.count { !SpacedRepetition.isMastered(it.stage) && it.nextReviewAt <= now }
+                val mastered = all.count { SpacedRepetition.isMastered(it.stage) }
+                manager.updateAppWidget(ids, buildViews(appContext, due, mastered, all.size))
+            }
+        }
+    }""")
+        b.h2("2. 主 App 与伴生模块的差异")
+        b.table(["对比项", "主 App（单词记忆）", "伴生模块（桌面小组件）"], [
+            ["运行位置", "独立 App 进程页面（6 个 Activity）", "系统桌面（Launcher 主屏）"],
+            ["核心职责", "词库管理、艾宾浩斯复习、测试、预览单词", "展示待复习/已掌握核心数据 + 一键入口"],
+            ["强制技术点", "Room、ViewModel、协程、WorkManager、网络", "AppWidgetProvider + RemoteViews + PendingIntent"],
+            ["数据来源", "自己维护 Room 数据库", "读取主 App 的 Room 数据库"],
+            ["可独立演示", "是", "是（添加到桌面即可展示、点击跳转）"],
+        ], widths=[2.8, 6.6, 6.6])
+
+    else:
+        b.p("基础版工程只保留主 App 的全部功能：删除 widget 包（WordWidgetProvider.kt）与小组件布局、描述、背景资源（widget_word.xml、word_widget_info.xml、bg_widget.xml、bg_widget_button.xml）；"
+            "移除 AndroidManifest 中的小组件 receiver 注册、strings.xml 中的小组件文案，以及各页面与 ViewModel 中调用 WordWidgetProvider.refresh() 的代码。"
+            "基础版其余业务代码、Room 数据库结构与复习算法与增强版完全一致。")
+        b.p("基础版已单独执行 ./gradlew assembleDebug 与 testDebugUnitTest（编译通过、6 个单元测试全部通过），并在模拟器上安装实测：启动后首页统计（待复习 21 / 已掌握 0 / 词库总数 21）与词库列表页均正常显示，见附录基础版实测截图。"
+            "如需桌面小组件功能，请使用增强版工程（增强版 = 基础版 + 伴生模块）。")
 
     # 八、测试
     b.h1("八、测试与问题记录")
@@ -420,7 +475,7 @@ lifecycleScope.launch {
     b.bullet("labels_areHumanReadable：阶段与间隔的中文文案。")
 
     b.h2("2. 模拟器功能测试")
-    b.table(["测试场景", "操作步骤", "实际结果", "结论"], [
+    test_rows = [
         ["首次启动", "安装后打开", "自动导入四级核心词库 20 词，显示统计与预览", "通过"],
         ["新增单词", "首页→新增单词，输入 serendipity / n. lucky discovery 保存", "Toast「已添加」，首页词库总数 20→21，预览出现新词", "通过"],
         ["必填校验", "空表单点击保存", "红色行内提示 + Toast「单词和释义不能为空」，未写入", "通过"],
@@ -431,10 +486,17 @@ lifecycleScope.launch {
         ["测试模式", "测试模式答题 8 题", "答对高亮绿色、答错红色并提示正确答案，结果页显示得分", "通过"],
         ["权限降级", "点击立即测试提醒→拒绝通知权限", "Toast 降级说明、开关复位、App 其余功能正常", "通过"],
         ["桌面小组件", "长按桌面→小组件→单词记忆→拖到桌面；点「开始复习」", "显示待复习 21 词 / 已掌握 0/21，点击进入复习页", "通过"],
-    ], widths=[2.4, 5.0, 6.4, 1.6])
+    ]
+    if enh:
+        b.table(["测试场景", "操作步骤", "实际结果", "结论"], test_rows, widths=[2.4, 5.0, 6.4, 1.6])
+    else:
+        basic_rows = [r for r in test_rows if r[0] != "桌面小组件"] + [
+            ["基础版安装运行", "安装基础版 APK 后启动首页，点击「词库管理」", "首页显示待复习 21 / 已掌握 0 / 词库总数 21；WordListActivity 正常显示 21 词列表，无崩溃", "通过"],
+        ]
+        b.table(["测试场景", "操作步骤", "实际结果", "结论"], basic_rows, widths=[2.4, 5.0, 6.4, 1.6])
 
     b.h2("3. 开发问题与解决记录")
-    b.table(["问题", "原因", "解决办法"], [
+    issue_rows = [
         ["首次编译报错 Unresolved reference 'wordRepository'", "扩展函数 wordRepository() 定义在根包 com.example.myapplication20，ViewModel 中误写为 data 包导入", "统一改为 import com.example.myapplication20.wordRepository 后编译通过"],
         ["页面内容被状态栏遮挡风险", "targetSdk 37（Android 15+）强制 Edge-to-Edge", "BaseActivity 监听 WindowInsets，为 root 设置 padding（水平 16dp、垂直 8dp + 系统栏）"],
         ["本机没有 Git", "新电脑未安装 Git", "通过 winget 安装 Git 2.56，配置 user.name / user.email 后初始化仓库"],
@@ -442,48 +504,70 @@ lifecycleScope.launch {
         ["推送时要求认证", "本机未保存 GitHub 凭据", "Git 凭据管理器弹出 GitHub 登录窗口，用户授权后推送成功"],
         ["小组件选择器预览图是默认安卓图标", "word_widget_info.xml 的 previewImage 暂用 ic_launcher", "功能不受影响；后续可替换为组件实际布局截图作为预览图"],
         ["单词详情页朗读不生效", "部分设备没有英文 TTS 语音包", "初始化 TTS 时检测 LANG_MISSING_DATA / LANG_NOT_SUPPORTED，不可用时 Toast 提示"],
-    ], widths=[4.6, 5.4, 6.0])
+    ]
+    if enh:
+        b.table(["问题", "原因", "解决办法"], issue_rows, widths=[4.6, 5.4, 6.0])
+    else:
+        b.table(["问题", "原因", "解决办法"], [r for r in issue_rows if not r[0].startswith("小组件")], widths=[4.6, 5.4, 6.0])
 
     # 九、总结
     b.h1("九、总结")
-    b.p("本项目完整实现了题目 B4「单词记忆」App 与 P1 桌面小组件伴生模块。通过 Room + Flow + ViewModel + 协程"
-        "构建了响应式的数据驱动界面，核心的艾宾浩斯间隔算法与题目生成器被抽为纯 Kotlin 模块并配有单元测试；"
-        "接入了真实在线词典接口，使用 WorkManager 完成后台提醒并正确处理了 Android 13+ 通知权限的拒绝降级；"
-        "桌面小组件直接复用主 App 的数据库和页面入口，做到了「主 App 管数据、小组件看数据+一键进入」。"
-        "开发中也遇到了 KSP 版本适配、Edge-to-Edge 适配、Git 网络等问题，均通过查资料与实验逐一解决，"
-        "进一步巩固了 Kotlin、Jetpack 组件与 Android 工程化的实践能力。")
-    b.p("后续可扩展方向：在线发音（Media3 播放音频）、词库文件选择器导入、复习统计图表、小组件自定义预览图与深色模式适配。")
+    if enh:
+        b.p("本项目完整实现了题目 B4「单词记忆」App 与 P1 桌面小组件伴生模块（增强版 = 基础版 + 伴生模块）。通过 Room + Flow + ViewModel + 协程"
+            "构建了响应式的数据驱动界面，核心的艾宾浩斯间隔算法与题目生成器被抽为纯 Kotlin 模块并配有单元测试；"
+            "接入了真实在线词典接口，使用 WorkManager 完成后台提醒并正确处理了 Android 13+ 通知权限的拒绝降级；"
+            "桌面小组件直接复用主 App 的数据库和页面入口，做到了「主 App 管数据、小组件看数据+一键进入」。"
+            "开发中也遇到了 KSP 版本适配、Edge-to-Edge 适配、Git 网络等问题，均通过查资料与实验逐一解决，"
+            "进一步巩固了 Kotlin、Jetpack 组件与 Android 工程化的实践能力。")
+        b.p("本增强版在基础版（仅主 App）的基础上只增加了伴生模块：widget 包、小组件布局与资源、Manifest receiver 注册，"
+            "以及各页面数据变化后刷新小组件的调用；主 App 其余代码与基础版一致。")
+    else:
+        b.p("本项目完整实现了题目 B4「单词记忆」App（基础版，仅主 App）。通过 Room + Flow + ViewModel + 协程"
+            "构建了响应式的数据驱动界面，核心的艾宾浩斯间隔算法与题目生成器被抽为纯 Kotlin 模块并配有单元测试；"
+            "接入了真实在线词典接口，使用 WorkManager 完成后台提醒并正确处理了 Android 13+ 通知权限的拒绝降级。"
+            "开发中也遇到了 KSP 版本适配、Edge-to-Edge 适配、Git 网络等问题，均通过查资料与实验逐一解决，"
+            "进一步巩固了 Kotlin、Jetpack 组件与 Android 工程化的实践能力。")
+        b.p("基础版与增强版（基础版 + 伴生模块 P1 桌面小组件）共用同一主 App 代码，基础版去掉了全部小组件相关文件与注册，"
+            "可独立编译运行；增强版在基础版之上增加桌面小组件，详见《单词记忆App开发文档-增强版.docx》。")
+    b.p("后续可扩展方向：在线发音（Media3 播放音频）、词库文件选择器导入、复习统计图表、深色模式适配。")
 
     b.h1("附录：运行截图")
     shots = [
-        ("01_home.png", "图 1 首页仪表盘（首次启动自动导入 20 词）"),
-        ("02_edit_empty.png", "图 2 新增单词表单"),
-        ("10_edit_validation.png", "图 3 空表单保存校验提示（行内提示 + Toast）"),
-        ("03_home_after_add.png", "图 4 新增 serendipity 后首页词库总数 21"),
-        ("04_restart_persist.png", "图 5 杀掉进程重新打开 App，数据仍保留"),
-        ("05_word_list.png", "图 6 词库管理列表页（搜索 / 筛选 / 导入）"),
-        ("06_word_detail.png", "图 7 单词详情（预览单词）"),
-        ("07_online_preview.png", "图 8 在线预览英文释义（网络接口）"),
-        ("08_review_card.png", "图 9 艾宾浩斯复习卡片（1/21）"),
-        ("08b_review_revealed.png", "图 10 显示释义后选择「忘记了 / 模糊 / 认识」"),
-        ("09_review_rated.png", "图 11 评分后提示下次复习时间并进入下一词"),
-        ("11_quiz_question.png", "图 12 测试模式四选一"),
-        ("12_quiz_feedback.png", "图 13 答题反馈"),
-        ("13_quiz_result.png", "图 14 测试结果页"),
-        ("15_permission_dialog.png", "图 15 通知权限申请（Android 13+）"),
-        ("16_permission_denied_toast.png", "图 16 拒绝权限后的降级提示，App 仍可用"),
-        ("17_widget_home.png", "图 17 伴生模块 P1：桌面小组件展示待复习数据"),
-        ("18_widget_jump_review.png", "图 18 小组件「开始复习」一键进入复习页"),
+        ("01_home.png", "首页仪表盘（首次启动自动导入 20 词）"),
+        ("02_edit_empty.png", "新增单词表单"),
+        ("10_edit_validation.png", "空表单保存校验提示（行内提示 + Toast）"),
+        ("03_home_after_add.png", "新增 serendipity 后首页词库总数 21"),
+        ("04_restart_persist.png", "杀掉进程重新打开 App，数据仍保留"),
+        ("05_word_list.png", "词库管理列表页（搜索 / 筛选 / 导入）"),
+        ("06_word_detail.png", "单词详情（预览单词）"),
+        ("07_online_preview.png", "在线预览英文释义（网络接口）"),
+        ("08_review_card.png", "艾宾浩斯复习卡片（1/21）"),
+        ("08b_review_revealed.png", "显示释义后选择「忘记了 / 模糊 / 认识」"),
+        ("09_review_rated.png", "评分后提示下次复习时间并进入下一词"),
+        ("11_quiz_question.png", "测试模式四选一"),
+        ("12_quiz_feedback.png", "答题反馈"),
+        ("13_quiz_result.png", "测试结果页"),
+        ("15_permission_dialog.png", "通知权限申请（Android 13+）"),
+        ("16_permission_denied_toast.png", "拒绝权限后的降级提示，App 仍可用"),
     ]
-    for i in range(0, len(shots), 2):
-        for name, cap in shots[i:i + 2]:
-            b.img(name, cap, width_cm=5.6)
+    if enh:
+        shots += [
+            ("17_widget_home.png", "伴生模块 P1：桌面小组件展示待复习数据"),
+            ("18_widget_jump_review.png", "小组件「开始复习」一键进入复习页"),
+        ]
+    else:
+        shots += [
+            ("19_basic_home.png", "基础版安装实测：首页统计正常（无小组件）"),
+            ("20_basic_list.png", "基础版安装实测：词库列表正常显示 21 词"),
+        ]
+    for idx, (name, cap) in enumerate(shots, start=1):
+        b.img(name, "图 %d %s" % (idx, cap), width_cm=5.6)
     b.save()
 
 
 def build_qa():
     b = Builder(os.path.join(BASE, "代码问答卷.docx"))
-    b.title("《单词记忆》期末项目 · 代码问答卷", "题目 B4 单词记忆 App ＋ 伴生模块 P1 桌面小组件")
+    b.title("《单词记忆》期末项目 · 代码问答卷", "基础版 / 增强版通用 ｜ 题目 B4 单词记忆 App ＋ 伴生模块 P1 桌面小组件（增强版）")
     b.h2("1. 数据是如何存储的？")
     b.p("主数据使用 Room 数据库 word_review.db 中的 words 表存储，每条记录包括单词、释义、音标、例句、所属词库、艾宾浩斯阶段 stage、"
         "下次复习时间 nextReviewAt、复习次数、错误次数、添加时间、最近复习时间；word 字段建了唯一索引防止重复。"
@@ -499,10 +583,11 @@ def build_qa():
     b.p("只有单词详情页的「在线预览」需要联网：它通过 HttpURLConnection 请求免费的在线词典接口 "
         "https://api.dictionaryapi.dev/api/v2/entries/en/{word}，解析返回的 JSON 得到音标和英文释义显示在页面上；"
         "请求失败或单词不存在时显示错误提示，不影响本地的释义、复习、测试等功能。其余功能（词库、艾宾浩斯复习、测试模式、语音朗读 TTS、"
-        "每日提醒通知、桌面小组件）均为本地实现，不需要联网。")
+        "每日提醒通知，以及增强版中的桌面小组件）均为本地实现，不需要联网。")
     b.save()
 
 
 if __name__ == "__main__":
-    build_report()
+    build_report("basic")
+    build_report("enhanced")
     build_qa()

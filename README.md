@@ -4,6 +4,17 @@ Android 开发技术 · 期末项目 **B4 单词记忆 App** + 伴生模块 **P1
 
 基于艾宾浩斯遗忘曲线安排复习计划，支持词库管理、复习队列、四选一测试模式、单词预览（TTS 朗读 + 在线词典英文释义），并通过桌面小组件在系统桌面展示待复习数据、一键进入复习。
 
+## 两个版本（基础版 / 增强版）
+
+> **增强版 = 基础版 + 伴生模块**
+
+| 版本 | 位置 | 说明 | 对应文档 |
+| --- | --- | --- | --- |
+| 基础版 | `basic/` 目录（独立 Android 工程，可直接用 Android Studio 打开） | 仅主 App：首页、词库、详情、编辑、复习、测试、每日提醒；不含任何小组件代码与注册 | `docs/单词记忆App开发文档-基础版.docx`、`docs/单词记忆App答辩PPT-基础版.pptx` |
+| 增强版 | 仓库根目录（本 README 所在工程） | 基础版全部功能 + P1 桌面小组件（AppWidgetProvider + RemoteViews） | `docs/单词记忆App开发文档-增强版.docx`、`docs/单词记忆App答辩PPT-增强版.pptx` |
+
+两版本包名均为 `com.example.myapplication20`，主 App 业务代码一致，差异只在小组件相关文件（`widget/WordWidgetProvider.kt`、`widget_word.xml`、`word_widget_info.xml`、`bg_widget*.xml`、Manifest 中 receiver、各页面 `refresh()` 调用）。代码问答卷、演示录屏两个版本共用一份：`docs/代码问答卷.docx`、`docs/单词记忆App演示录屏.mp4`。
+
 ## 功能
 
 - **首页仪表盘**：待复习 / 已掌握 / 词库总数 / 今日已复习统计，今日待复习预览，每日提醒开关

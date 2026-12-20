@@ -1,0 +1,19 @@
+*.iml
+.gradle
+/local.properties
+/.idea
+.DS_Store
+/build
+/app/build
+.kotlin/
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+# 录屏原始文件与临时目录（不纳入版本库）
+/docs/tmp_frames/
+/docs/demo_raw.mp4
+/docs/wm.txt
+
+/docs/tools/_wm.txt
+/docs/tools/_fc.txt
